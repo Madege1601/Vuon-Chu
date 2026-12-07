@@ -3772,5 +3772,320 @@ inject();
 window.vcComments={open:openPara,refresh:pull};
 })();
 </script>
+  <script>
+    /* ===== ADD-ON: GIAO DIỆN DESKTOP (thanh tác vụ, đổi màu từng khung, trắng đen, truyện tự chạy) =====
+   Bọc nội dung file này trong một cặp thẻ script rồi dán ngay phía trên dòng đóng body của index.html, SAU add-on giao diện (theme-addon).
+   Add-on này chỉ hoạt động khi người đọc chọn giao diện "💾 Vườn Chữ.exe" trong nút 🎨. Các giao diện khác không bị đổi gì.
+   Gồm:
+   - Thanh tác vụ ở đáy màn hình (giống web KANgel's NY): START về trang chủ, đổi font, 🌙 chế độ trắng/đen (sáng/tối),
+     màu nền trang, màu cửa sổ, màu viền + thanh tiêu đề, nút 🔄 đặt lại.
+   - Mỗi khung (cửa sổ) có nút 🎨 nhỏ để đổi màu riêng cho khung đó. Bấm đúp vào nút để bỏ màu riêng.
+   - Ở trang chủ, các hàng truyện tự chạy ngang. Rê chuột hoặc chạm vào thì dừng, kéo để tự cuộn.
+   Tất cả lựa chọn được nhớ trên từng máy. */
+(function(){
+'use strict';
+if(window.__vcDesk)return;window.__vcDesk=1;
+
+/* ===== CẤU HÌNH ===== */
+var AUTO_SCROLL=true;    /* false: tắt chế độ truyện tự chạy */
+var SPEED=45;            /* tốc độ chạy, pixel mỗi giây (to hơn = nhanh hơn) */
+var CARD_W=150;          /* bề rộng mỗi thẻ truyện trong hàng chạy */
+var SECTION_WINDOWS=true;/* true: mỗi mục ở trang chủ thành một cửa sổ riêng (để đổi màu được) */
+var FONTS=[              /* danh sách font trong thanh tác vụ: [tên hiện ra, font-family, tên font Google (để trống nếu là font có sẵn)] */
+  ['Pixel',"'DotGothic16'",'DotGothic16'],
+  ['Be Vietnam',"'Be Vietnam Pro'",'Be Vietnam Pro'],
+  ['Quicksand',"'Quicksand'",'Quicksand'],
+  ['Mali',"'Mali'",'Mali'],
+  ['Arial','Arial',''],
+  ['Times New Roman',"'Times New Roman'",''],
+  ['Roboto',"'Roboto'",'Roboto'],
+  ['Open Sans',"'Open Sans'",'Open Sans'],
+  ['Work Sans',"'Work Sans'",'Work Sans'],
+  ['Alegreya',"'Alegreya'",'Alegreya']
+];
+
+/* ===== TIỆN ÍCH ===== */
+function $(s,r){return (r||document).querySelector(s)}
+function $$(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))}
+var root=document.documentElement;
+function lj(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v&&typeof v==='object'?v:d}catch(e){return d}}
+function sj(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function on(){return root.getAttribute('data-vctheme')==='win'}
+function isHex(c){return /^#[0-9a-f]{6}$/i.test(c||'')}
+function darken(h,f){var n=parseInt(h.slice(1),16),r=(n>>16)&255,g=(n>>8)&255,b=n&255;f=1-f;return '#'+[r,g,b].map(function(x){return ('0'+Math.round(x*f).toString(16)).slice(-2)}).join('')}
+function slug(t){return String(t||'').toLowerCase().replace(/[^a-z0-9À-ỹ]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)}
+var reduce=false;try{reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){}
+
+var cfg=lj('vcd_cfg',{});      /* {dark,bg,win,title,font} */
+var wcol=lj('vcd_wc',{});      /* màu riêng từng khung: {khoá:#rrggbb} */
+var DEF={bg:'#ffb7e2',win:'#ffe4e1',title:'#ff1493'};
+
+/* ===== CSS ===== */
+var W='html[data-vctheme="win"] ';
+var css=document.createElement('style');
+css.textContent=[
+ '.vcd-task{display:none}',
+ W+'.vcd-task{position:fixed;left:0;right:0;bottom:0;height:45px;box-sizing:content-box;padding:0 10px env(safe-area-inset-bottom,0px);background:#c0c0c0;border-top:3px solid #fff;display:flex;align-items:center;gap:10px;z-index:60;font:14px/1.2 var(--f-ui,system-ui)}',
+ W+'.vcd-task[hidden]{display:none}',
+ W+'.vcd-start{flex:none;display:flex;align-items:center;gap:6px;background:#dfdfdf;border:2px solid;border-color:#fff #000 #000 #fff;font-weight:700;padding:5px 15px;color:#000;cursor:pointer;font:inherit;font-weight:700;text-decoration:none}',
+ W+'.vcd-start:active{border-color:#000 #fff #fff #000}',
+ W+'.vcd-tools{display:flex;gap:5px;align-items:center;margin-left:auto;overflow-x:auto;scrollbar-width:none;padding:2px 0}',
+ W+'.vcd-tools::-webkit-scrollbar{height:0}',
+ W+'.vcd-t{position:relative;flex:none;width:35px;height:35px;display:flex;justify-content:center;align-items:center;font-size:18px;background:#dfdfdf;border:2px solid;border-color:#fff #848484 #848484 #fff;color:#000;cursor:pointer;padding:0;font-family:inherit}',
+ W+'.vcd-t:active{border-color:#848484 #fff #fff #848484}',
+ W+'.vcd-t input[type=color]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}',
+ W+'.vcd-font{flex:none;background:#fff;color:#000;border:2px inset #a05a7b;padding:5px;font:inherit;font-weight:700;height:35px;max-width:120px}',
+ /* chừa chỗ cho thanh tác vụ, nâng các nút nổi lên */
+ W+'body.vcd-on{padding-bottom:62px}',
+ W+'body.vcd-on .vct-btn,'+W+'body.vcd-on .vcp-btn{bottom:calc(58px + env(safe-area-inset-bottom,0px))}',
+ W+'body.vcd-on .vct-menu{bottom:calc(110px + env(safe-area-inset-bottom,0px))}',
+ /* mỗi mục trang chủ là một cửa sổ */
+ W+'.vcd-win{position:relative;margin:0 0 20px;background:var(--vcw-win);border:3px solid;border-color:var(--vcw-light) var(--vcd-d,var(--vcw-dark)) var(--vcd-d,var(--vcw-dark)) var(--vcw-light);box-shadow:4px 4px 0 rgba(0,0,0,.2)}',
+ W+'.vcd-win>.sec-title{margin:0}',
+ W+'.vcd-win>.grid{margin:10px;background:color-mix(in srgb,var(--vcw-win) 55%,var(--vcw-paper));border:1px solid color-mix(in srgb,var(--vcw-dark) 40%,transparent);border-radius:14px}',
+ W+'.vcd-win .card{box-shadow:0 2px 8px rgba(0,0,0,.14);border-radius:14px;border:1px solid color-mix(in srgb,var(--vcw-dark) 35%,transparent);background:var(--vcw-win);color:var(--vcw-text);overflow:hidden}',
+ W+'.vcd-win .card .meta{background:transparent}',
+ W+'.vcd-win .card .meta b{color:var(--vcw-plum)}',
+ W+'.vcd-win .card .meta span{color:var(--vcw-muted)}',
+ W+'.vcd-win .card:hover{background:var(--vcw-hover);box-shadow:0 4px 14px rgba(0,0,0,.2)}',
+ /* khung kiểu panel có thanh tiêu đề màu */
+ W+'.panel{position:relative;border-top:22px solid var(--vcd-c,var(--vcw-title))}',
+ W+'.panel[style*="--vcd-c"]{background:color-mix(in srgb,var(--vcd-c) 14%,var(--vcw-win))}',
+ /* nút 🎨 đổi màu riêng từng khung */
+ '.vcd-wb{display:none}',
+ W+'.vcd-wb{display:grid;position:absolute;top:3px;right:8px;width:22px;height:20px;place-items:center;font-size:12px;line-height:1;background:#dfdfdf;border:2px solid;border-color:#fff #848484 #848484 #fff;color:#000;cursor:pointer;z-index:3;padding:0}',
+ W+'.hero>.vcd-wb{right:84px}',
+ W+'.panel>.vcd-wb{top:-20px;right:6px}',
+ W+'.vcd-wb input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}',
+ /* hàng truyện tự chạy */
+ W+'.vcd-marq{-webkit-mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 28px),transparent);display:flex;flex-wrap:nowrap;grid-template-columns:none;overflow-x:auto;overflow-y:hidden;gap:10px;padding:10px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}',
+ W+'.vcd-marq>.card{flex:0 0 '+CARD_W+'px;width:'+CARD_W+'px;min-width:0;white-space:normal}',
+ W+'.vcd-marq.drag{cursor:grabbing;user-select:none}'
+].join('\n');
+document.head.appendChild(css);
+
+/* ===== THANH TÁC VỤ ===== */
+var task=document.createElement('div');task.className='vcd-task';task.hidden=true;task.setAttribute('role','toolbar');task.setAttribute('aria-label','Thanh tác vụ');
+task.innerHTML=
+ '<button type="button" class="vcd-start" data-vcd="home" title="Về trang chủ">❀ START</button>'+
+ '<div class="vcd-tools">'+
+ '<select class="vcd-font" id="vcdFont" title="Đổi font chữ" aria-label="Đổi font chữ">'+FONTS.map(function(f,i){return '<option value="'+i+'">'+f[0]+'</option>'}).join('')+'</select>'+
+ '<button type="button" class="vcd-t" data-vcd="dark" id="vcdDark" title="Chế độ trắng / đen" aria-label="Chế độ trắng đen" aria-pressed="false">🌙</button>'+
+ '<label class="vcd-t" title="Màu nền trang">🖼<input type="color" id="vcdBg" aria-label="Màu nền trang"></label>'+
+ '<label class="vcd-t" title="Màu cửa sổ">🪟<input type="color" id="vcdWin" aria-label="Màu cửa sổ"></label>'+
+ '<label class="vcd-t" title="Màu viền và thanh tiêu đề">🔲<input type="color" id="vcdTitle" aria-label="Màu viền và thanh tiêu đề"></label>'+
+ '<button type="button" class="vcd-t" data-vcd="reset" title="Đặt lại tất cả màu" aria-label="Đặt lại tất cả màu">🔄</button>'+
+ '</div>';
+document.body.appendChild(task);
+var inBg=$('#vcdBg',task),inWin=$('#vcdWin',task),inTitle=$('#vcdTitle',task),selFont=$('#vcdFont',task),btnDark=$('#vcdDark',task);
+
+var loaded={};
+function loadFont(fam){
+  if(!fam||loaded[fam])return;loaded[fam]=1;
+  try{var l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family='+encodeURIComponent(fam).replace(/%20/g,'+')+':wght@400;700&display=swap';document.head.appendChild(l)}catch(e){}
+}
+var VARS=['--vcw-bg','--vcw-win','--vcw-title','--vcw-dark','--f-ui','--f-display'];
+function applyCfg(){
+  if(!on()){VARS.forEach(function(v){root.style.removeProperty(v)});root.removeAttribute('data-vcd');return}
+  if(cfg.dark)root.setAttribute('data-vcd','dark');else root.removeAttribute('data-vcd');
+  btnDark.textContent=cfg.dark?'☀️':'🌙';btnDark.setAttribute('aria-pressed',cfg.dark?'true':'false');
+  function set(v,val){if(val)root.style.setProperty(v,val);else root.style.removeProperty(v)}
+  set('--vcw-bg',isHex(cfg.bg)?cfg.bg:'');
+  set('--vcw-win',isHex(cfg.win)?cfg.win:'');
+  set('--vcw-title',isHex(cfg.title)?cfg.title:'');
+  set('--vcw-dark',isHex(cfg.title)?darken(cfg.title,.35):'');
+  var f=FONTS[+cfg.font];
+  if(f){var st=f[1]+",'Be Vietnam Pro',system-ui,sans-serif";root.style.setProperty('--f-ui',st);root.style.setProperty('--f-display',st);loadFont(f[2])}
+  else{root.style.removeProperty('--f-ui');root.style.removeProperty('--f-display')}
+  selFont.value=String(f?+cfg.font:0);
+  inBg.value=isHex(cfg.bg)?cfg.bg:DEF.bg;inWin.value=isHex(cfg.win)?cfg.win:DEF.win;inTitle.value=isHex(cfg.title)?cfg.title:DEF.title;
+}
+function save(){sj('vcd_cfg',cfg)}
+inBg.addEventListener('input',function(){cfg.bg=inBg.value;save();applyCfg()});
+inWin.addEventListener('input',function(){cfg.win=inWin.value;save();applyCfg()});
+inTitle.addEventListener('input',function(){cfg.title=inTitle.value;save();applyCfg()});
+selFont.addEventListener('change',function(){cfg.font=+selFont.value;save();applyCfg()});
+
+/* ===== KHUNG (CỬA SỔ) VÀ MÀU RIÊNG ===== */
+function wrapSections(v){
+  if(!SECTION_WINDOWS)return;
+  $$('.sec-title',v).forEach(function(st){
+    if(st.parentElement!==v)return;
+    var nx=st.nextElementSibling;
+    if(!nx||!nx.classList.contains('grid'))return;
+    var w=document.createElement('div');w.className='vcd-win';
+    v.insertBefore(w,st);w.appendChild(st);w.appendChild(nx);
+  });
+}
+function unwrapSections(v){
+  $$('.vcd-win',v).forEach(function(w){
+    while(w.firstChild&&!(w.firstChild.classList&&w.firstChild.classList.contains('vcd-wb')))w.parentNode.insertBefore(w.firstChild,w);
+    w.remove();
+  });
+}
+function frames(v){
+  var out=[],used={};
+  function add(el,base){var k=base,n=2;while(used[k])k=base+'-'+(n++);used[k]=1;out.push({el:el,key:k})}
+  var h=$('.hero',v);if(h)add(h,'hero');
+  $$('.vcd-win',v).forEach(function(w){var t=$('.sec-title h2,.sec-title h3',w);add(w,'sec:'+slug(t?t.textContent:''))});
+  $$('.panel',v).forEach(function(p){var t=$('h2,h3',p);add(p,'panel:'+slug(t?t.textContent:''))});
+  return out;
+}
+function colorFrames(v){
+  frames(v).forEach(function(f){
+    var c=wcol[f.key],el=f.el;
+    if(isHex(c)){el.style.setProperty('--vcd-c',c);el.style.setProperty('--vcd-d',darken(c,.35))}
+    else{el.style.removeProperty('--vcd-c');el.style.removeProperty('--vcd-d');if(!el.getAttribute('style'))el.removeAttribute('style')}
+    var b=null;for(var i=0;i<el.children.length;i++)if(el.children[i].classList.contains('vcd-wb')){b=el.children[i];break}
+    if(!b){
+      b=document.createElement('label');b.className='vcd-wb';b.title='Đổi màu khung này (bấm đúp để bỏ màu riêng)';
+      b.innerHTML='🎨<input type="color" aria-label="Đổi màu khung này">';
+      el.appendChild(b);
+    }
+    b.setAttribute('data-key',f.key);
+    var inp=b.querySelector('input');if(inp&&document.activeElement!==inp)inp.value=isHex(c)?c:(isHex(cfg.title)?cfg.title:DEF.title);
+  });
+}
+function clearFrames(v){
+  $$('.vcd-wb',v).forEach(function(b){b.remove()});
+  $$('.hero,.panel,.vcd-win',v).forEach(function(el){el.style.removeProperty('--vcd-c');el.style.removeProperty('--vcd-d');if(!el.getAttribute('style'))el.removeAttribute('style')});
+}
+document.addEventListener('input',function(e){
+  var t=e.target;if(!t||t.type!=='color'||!t.parentNode||!t.parentNode.classList||!t.parentNode.classList.contains('vcd-wb'))return;
+  var k=t.parentNode.getAttribute('data-key');if(!k)return;
+  wcol[k]=t.value;sj('vcd_wc',wcol);colorFrames($('#view'));
+});
+document.addEventListener('dblclick',function(e){
+  var b=e.target&&e.target.closest&&e.target.closest('.vcd-wb');if(!b)return;
+  var k=b.getAttribute('data-key');if(k&&wcol[k]){delete wcol[k];sj('vcd_wc',wcol);colorFrames($('#view'))}
+});
+
+/* ===== TRUYỆN TỰ CHẠY ===== */
+var marqs=[],raf=0,last=0;
+function cardsOf(g){return $$(':scope > .card:not([data-vcd-clone])',g)}
+function teardown(g){
+  $$(':scope > [data-vcd-clone]',g).forEach(function(c){c.remove()});
+  g.classList.remove('vcd-marq','drag');g.__vcd=null;
+}
+function setup(g,idx){
+  var cards=cardsOf(g);
+  var sig=cards.map(function(c){return c.getAttribute('data-story')||c.textContent.slice(0,20)}).join('|')+'#'+g.clientWidth;
+  if(g.__vcd&&g.__vcd.sig===sig)return;
+  teardown(g);
+  if(cards.length<2)return;
+  g.classList.add('vcd-marq');
+  var cw=g.clientWidth,tot=cards.length*(CARD_W+10)+10;
+  if(tot<=cw+4){g.__vcd={sig:sig,off:true};return}   /* ít truyện, đủ chỗ hiện hết thì đứng yên */
+  cards.forEach(function(c){var k=c.cloneNode(true);k.setAttribute('data-vcd-clone','1');k.setAttribute('aria-hidden','true');k.tabIndex=-1;g.appendChild(k)});
+  var st={sig:sig,pos:0,dir:(idx%2)?1:-1,paused:false,rs:0,half:0};
+  g.__vcd=st;
+  st.half=cards.length*(CARD_W+10);
+  if(st.dir===1){st.pos=st.half;g.scrollLeft=st.half}
+  if(marqs.indexOf(g)<0){
+    marqs.push(g);
+    var pause=function(){st.paused=true;clearTimeout(st.rs)};
+    var resume=function(d){clearTimeout(st.rs);st.rs=setTimeout(function(){st.pos=g.scrollLeft;st.paused=false},d||0)};
+    g.addEventListener('pointerenter',function(e){if(e.pointerType==='mouse')pause()});g.addEventListener('pointerleave',function(e){if(e.pointerType==='mouse')resume(200)});   /* chỉ chuột mới dừng khi rê, cảm ứng có cách riêng bên dưới */
+    g.addEventListener('touchstart',pause,{passive:true});g.addEventListener('touchend',function(){resume(1800)},{passive:true});g.addEventListener('touchcancel',function(){resume(1800)},{passive:true});
+    g.addEventListener('focusin',pause);g.addEventListener('focusout',function(){resume(400)});
+    /* kéo bằng chuột */
+    var down=false,sx=0,sl=0,moved=0;
+    g.addEventListener('mousedown',function(e){if(e.button!==0)return;down=true;moved=0;sx=e.pageX;sl=g.scrollLeft;pause()});
+    window.addEventListener('mouseup',function(){if(!down)return;down=false;g.classList.remove('drag');resume(200)});
+    window.addEventListener('mousemove',function(e){if(!down)return;var dx=e.pageX-sx;moved=Math.max(moved,Math.abs(dx));if(moved>5){g.classList.add('drag');e.preventDefault();g.scrollLeft=sl-dx*1.4}});
+    g.addEventListener('click',function(e){if(moved>5){e.stopPropagation();e.preventDefault();moved=0}},true);
+  }
+  if(!raf&&AUTO_SCROLL&&!reduce){last=0;raf=requestAnimationFrame(step)}
+}
+function step(t){
+  raf=0;
+  if(!on()||!marqs.length)return;
+  var dt=last?Math.min(.1,(t-last)/1000):0;last=t;
+  marqs=marqs.filter(function(g){return document.body.contains(g)&&g.__vcd&&!g.__vcd.off});
+  marqs.forEach(function(g){
+    var s=g.__vcd;if(s.paused||document.hidden)return;
+    var half=s.half;
+    var d=SPEED*dt;
+    if(s.dir===-1){s.pos+=d;if(s.pos>=half)s.pos-=half}   /* dir -1: chạy sang trái (vị trí cuộn tăng) */
+    else{s.pos-=d;if(s.pos<=0)s.pos+=half}               /* dir 1: chạy sang phải */
+    g.scrollLeft=s.pos;
+  });
+  if(marqs.length)raf=requestAnimationFrame(step);else last=0;
+}
+function marquees(v){
+  if(!AUTO_SCROLL)return;
+  var home=!!$('.hero',v);
+  $$('.vcd-win > .grid',v).forEach(function(g,i){if(home)setup(g,i);else teardown(g)});
+}
+function clearMarquees(v){$$('.grid',v).forEach(teardown);marqs=[]}
+
+/* ===== ĐỒNG BỘ VỚI TRANG ===== */
+function run(){
+  var v=document.getElementById('view');
+  var active=on();
+  var reading=!!(v&&$('.reader-wrap',v));
+  task.hidden=!(active&&!reading);
+  document.body.classList.toggle('vcd-on',active&&!reading);
+  applyCfg();
+  if(!v)return;
+  if(active){wrapSections(v);colorFrames(v);marquees(v)}
+  else{clearMarquees(v);clearFrames(v);unwrapSections(v)}
+}
+var queued=false;
+function sched(){if(queued)return;queued=true;Promise.resolve().then(function(){queued=false;run()})}
+var view=document.getElementById('view');
+function mine(n){var el=n.nodeType===1?n:n.parentElement;return !!(el&&el.closest&&el.closest('.vcd-wb,[data-vcd-clone]'))}
+if(view)new MutationObserver(function(ms){
+  for(var i=0;i<ms.length;i++){
+    var m=ms[i];if(mine(m.target))continue;
+    var other=false;
+    Array.prototype.forEach.call(m.addedNodes,function(n){if(!mine(n))other=true});
+    Array.prototype.forEach.call(m.removedNodes,function(n){if(!(n.nodeType===1&&(n.hasAttribute('data-vcd-clone')||n.classList.contains('vcd-wb'))))other=true});
+    if(other){sched();return}
+  }
+}).observe(view,{childList:true,subtree:true});
+new MutationObserver(function(){sched()}).observe(root,{attributes:true,attributeFilter:['data-vctheme']});
+window.addEventListener('resize',function(){var v=document.getElementById('view');if(v&&on())$$('.vcd-win > .grid',v).forEach(function(g){if(g.__vcd)g.__vcd.sig=''});sched()});
+
+/* ===== NÚT TRONG THANH TÁC VỤ ===== */
+task.addEventListener('click',function(e){
+  var b=e.target.closest&&e.target.closest('[data-vcd]');if(!b)return;
+  var a=b.getAttribute('data-vcd');
+  if(a==='home'){var h=$('[data-go="home"]');if(h)h.click();window.scrollTo(0,0)}
+  else if(a==='dark'){cfg.dark=!cfg.dark;save();applyCfg()}
+  else if(a==='reset'){
+    if(!confirm('Đặt lại toàn bộ màu, font và chế độ trắng/đen về mặc định?'))return;
+    cfg={};wcol={};save();sj('vcd_wc',wcol);applyCfg();var v=document.getElementById('view');if(v)colorFrames(v);
+  }
+});
+window.vcDesk={reset:function(){cfg={};wcol={};save();sj('vcd_wc',wcol);applyCfg();run()}};
+run();
+})();
+
+/* ===== BẢNG CHÌA KHÓA / MÃ ĐỔI: tự ẩn để khỏi che giao diện ===== */
+(function(){
+var KEYS_AUTOHIDE=true;      /* true: bảng 🔑 tự đóng; false: giữ như cũ */
+var KEYS_HIDE_MS=5000;       /* tự đóng sau bấy nhiêu mili giây không đụng vào bảng */
+if(!KEYS_AUTOHIDE)return;
+var t=0,hover=false;
+function panel(){return document.querySelector('.vck-panel')}
+function isOpen(){var p=panel();return !!p&&!p.classList.contains('shut')}
+function close(){if(!isOpen())return;var c=document.querySelector('.vck-chip');if(c)c.click()}
+function arm(){clearTimeout(t);if(!isOpen())return;t=setTimeout(function(){if(hover)return arm();close()},KEYS_HIDE_MS)}
+function watch(){
+  var p=panel();if(!p||p.__vcdw)return;p.__vcdw=1;
+  new MutationObserver(arm).observe(p,{attributes:true,attributeFilter:['class']});
+  ['pointerdown','keydown','input','scroll','touchstart'].forEach(function(ev){p.addEventListener(ev,arm,true)});
+  p.addEventListener('pointerenter',function(e){if(e.pointerType==='mouse'){hover=true}});
+  p.addEventListener('pointerleave',function(){hover=false;arm()});
+}
+watch();setInterval(watch,1500);
+document.addEventListener('keydown',function(e){if(e.key==='Escape')close()});
+window.addEventListener('scroll',function(){if(isOpen()&&Math.abs((window.scrollY||0)-(close.y||0))>60)close()},{passive:true});
+document.addEventListener('pointerdown',function(){close.y=window.scrollY||0},true);
+var v=document.getElementById('view');
+if(v)new MutationObserver(function(){close()}).observe(v,{childList:true});
+})();
+</script>
 </body>
 </html>
