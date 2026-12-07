@@ -2639,8 +2639,11 @@ window.vcToc={open:open,close:close};
 if(window.__vcTheme)return;window.__vcTheme=1;
 
 /* ===== CẤU HÌNH ===== */
-var PRICE_RED=7000000;         /* giá mở khóa giao diện Đỏ Đen (chìa khóa). Cần add-on chìa khóa */
-var DEFAULT_THEME='deep';   /* giao diện ai vào web lần đầu cũng thấy: 'deep' (Biển sâu), 'sky' (Mây xanh), 'red' (Đỏ Đen, chỉ dùng được khi tài khoản đã mua) hoặc 'light' (mặc định) */
+var PRICE_RED=7000;         /* giá mở khóa giao diện Đỏ Đen (chìa khóa). Cần add-on chìa khóa */
+var WIN_CURSOR=true;        /* Vườn Chữ.exe: true = dùng con trỏ chuột hình mèo của web KANgel's NY (tải từ cursors-4u.net). false = con trỏ thường */
+var WIN_CURSOR_URL='https://cdn.cursors-4u.net/previews/slapping-cat-1348ecde-preview-32.webp';
+var WIN_SPARKLE=true;       /* Vườn Chữ.exe: true = có hiệu ứng ✧ khi rê chuột và ♡ khi bấm (chỉ máy tính) */
+var DEFAULT_THEME='deep';   /* giao diện ai vào web lần đầu cũng thấy: 'deep' (Biển sâu), 'sky' (Mây xanh), 'red' (Đỏ Đen, chỉ dùng được khi tài khoản đã mua), 'win' (Vườn Chữ.exe) hoặc 'light' (mặc định) */
 
 /* -- Biển sâu -- */
 var TAGLINE='một đàn truyện · sâu sáu mươi sải';        /* dòng chữ nhỏ dưới tên Vườn Chữ ở trang chủ. Để '' nếu không muốn */
@@ -2853,6 +2856,82 @@ function redCss(){
   ].join('\n');
 }
 
+/* ===== CSS: WIN98 HỒNG (cửa sổ kiểu Windows 98 màu hồng, chuyển từ web KANgel's NY) =====
+   Toàn bộ màu đi qua các biến --vcw-* nên add-on desktop-addon.js (thanh tác vụ, đổi màu, chế độ tối) chỉnh được. */
+var W='html[data-vctheme="win"] ';
+var WC={bg:'var(--vcw-bg)',win:'var(--vcw-win)',title:'var(--vcw-title)',dark:'var(--vcw-dark)',plum:'var(--vcw-plum)',text:'var(--vcw-text)',light:'var(--vcw-light)',paper:'var(--vcw-paper)',hover:'var(--vcw-hover)',gray:'#dfdfdf',task:'#c0c0c0'};
+function winCss(){
+  var FONT="'DotGothic16','Be Vietnam Pro',system-ui,-apple-system,'Segoe UI',sans-serif";
+  var BEV='border:2px solid;border-color:#fff #848484 #848484 #fff';
+  var INS='border:2px inset '+WC.dark;
+  var EDGE='var(--vcd-d,'+WC.dark+')';
+  var FRAME='border:3px solid;border-color:'+WC.light+' '+EDGE+' '+EDGE+' '+WC.light;
+  var TBAR='var(--vcd-c,'+WC.title+')';
+  var WIN=[ '.card','.panel','.hero','.mrow','.rank li','.chapters button','details.faq','.sheet','.pop','.vv-box','.vtoc-box','.vcn-box','.vcp-box','.vct-menu' ].map(function(x){return W+x}).join(',');
+  var BTN=[ '.btn','.btn.ghost','.tabs button','.iconbtn','.pop button.item','.chnav .btn','.vnt .btn','.reader-bar .btn','.vv-btn','.vcn-go','.vcp-b','.vcn-b' ].map(function(x){return W+x}).join(',');
+  var BTNA=BTN.split(',').map(function(x){return x+':active:not([disabled])'}).join(',');
+  var r=[
+  'html[data-vctheme="win"]{--vcw-bg:#ffb7e2;--vcw-win:#ffe4e1;--vcw-title:#ff1493;--vcw-dark:#a05a7b;--vcw-plum:#5a0f33;--vcw-text:#000;--vcw-light:#fff;--vcw-paper:#fff;--vcw-hover:#fff0f5;--vcw-muted:#6b3a52}',
+  /* chế độ tối (trắng đen) của web gốc: đặt thuộc tính data-vcd="dark" lên html */
+  'html[data-vctheme="win"][data-vcd="dark"]{--vcw-bg:#2b1424;--vcw-win:#4a2536;--vcw-title:#912758;--vcw-dark:#1f0e1a;--vcw-plum:#ffd1dc;--vcw-text:#ffd1dc;--vcw-light:#7a3d59;--vcw-paper:#1a1a1a;--vcw-hover:#5d2f44;--vcw-muted:#e7b5c4}',
+  W+'{color-scheme:light;--bg:'+WC.bg+';--surface:'+WC.win+';--ink:'+WC.text+';--muted:var(--vcw-muted);--line:'+WC.dark+';--accent:'+WC.title+';--accent-ink:#fff;--soft:'+WC.hover+';--warn:#c0002f;--topbar:'+WC.title+';--shadow:4px 4px 0 rgba(0,0,0,.2);--f-ui:'+FONT+';--f-display:'+FONT+'}',
+  'html[data-vctheme="win"]{background:'+WC.bg+'}',
+  W+'body{background-color:'+WC.bg+';background-image:repeating-linear-gradient(45deg,transparent,transparent 2px,rgba(255,255,255,.2) 2px,rgba(255,255,255,.2) 4px);background-attachment:fixed;color:'+WC.text+';font-family:var(--f-ui)}',
+  W+'.topbar{background:'+WC.title+';border-bottom:2px solid '+WC.dark+';backdrop-filter:none;-webkit-backdrop-filter:none;color:#fff}',
+  W+'.brand{color:#fff;font-weight:700}',W+'.brand i{background:#fff;color:'+WC.title+';border-radius:0;'+BEV+'}',
+  W+'.topbar .iconbtn,'+W+'.topbar .vck-chip{background:'+WC.gray+';color:#000}',
+  W+'a{color:'+WC.plum+'}',W+'a:hover{background:'+WC.title+';color:#fff}',
+  W+'h1,'+W+'h2,'+W+'h3{color:'+WC.plum+';font-weight:700}',
+  WIN+'{background:'+WC.win+';'+FRAME+';border-radius:0;box-shadow:4px 4px 0 rgba(0,0,0,.2);color:'+WC.text+'}',
+  W+'.card:hover,'+W+'.chapters button:hover,'+W+'.rank li:hover{background:'+WC.hover+'}',
+  W+'main .sec-title{background:'+TBAR+';color:#fff;padding:3px 8px;border-bottom:2px solid '+EDGE+'}',
+  W+'main .sec-title h2,'+W+'main .sec-title h3{color:#fff;border:0;padding:0}',
+  W+'main .sec-title button{color:#fff;text-decoration:underline}',
+  W+'.hero{position:relative;padding-top:44px;text-align:left}',
+  W+'.hero:before{content:"VƯỜN_CHỮ.exe";position:absolute;left:0;right:0;top:0;height:26px;line-height:24px;padding:0 8px;background:'+TBAR+';color:#fff;border-bottom:2px solid '+EDGE+';font-size:15px;letter-spacing:0}',
+  W+'.hero:after{content:"_  ▫  ✕";position:absolute;right:8px;top:0;height:26px;line-height:24px;color:#fff;font-weight:700;letter-spacing:2px;white-space:pre}',
+  W+'.hero h1{color:'+WC.plum+'}',W+'.hero .glyph{color:rgba(255,20,147,.08)}',
+  BTN+'{background:'+WC.gray+';color:#000;'+BEV+';border-radius:0;box-shadow:none;font-family:inherit;font-weight:700;letter-spacing:0;text-transform:none;text-decoration:none;transition:none}',
+  BTN.split(',').map(function(x){return x+':hover:not([disabled])'}).join(',')+'{background:#fff0f5;color:#000}',
+  BTNA+'{border-color:#848484 #fff #fff #848484;background:'+WC.task+';transform:translate(2px,2px)}',
+  W+'.btn.danger{color:var(--warn)}',
+  W+'.btn[disabled],'+W+'.vv-btn[disabled]{opacity:.55}',
+  W+'.tabs button[aria-pressed="true"],'+W+'.rail button[aria-current="page"]{background:'+WC.title+';color:#fff;border-color:#848484 #fff #fff #848484}',
+  W+'.rail button{border-radius:0;color:'+WC.text+'}',W+'.rail button:hover{background:'+WC.paper+';color:'+WC.text+'}',
+  W+'.rail .grp{color:'+WC.plum+'}',
+  W+'.sec-title button,'+W+'.pop button.item{border-radius:0}',
+  W+'.chip{background:'+WC.paper+';color:'+WC.plum+';border:1px solid '+WC.dark+';border-radius:0}',
+  W+'.badge{background:'+WC.title+';color:#fff;border-radius:0}',
+  W+'.vck-chip{border-radius:0;'+BEV+';background:'+WC.gray+';color:#000}',
+  W+'input[type=text],'+W+'input[type=password],'+W+'input[type=search],'+W+'input[type=number],'+W+'input[type=email],'+W+'select,'+W+'textarea{background:#fff;color:#000;'+INS+';border-radius:0;box-shadow:none;font-family:inherit}',
+  W+'input:focus,'+W+'textarea:focus,'+W+'select:focus{outline:2px dotted '+WC.title+';outline-offset:1px;box-shadow:none}',
+  W+'.modal{background:rgba(0,0,0,.6)}',
+  W+'.toast{background:#000;color:#fff;border:2px solid '+WC.title+';border-radius:0}',
+  W+'.msg .b{background:'+WC.paper+';color:'+WC.text+';'+INS+';border-radius:0}',W+'.msg .av,'+W+'.vcn-av{border-radius:0}',W+'.vcn-bd{border-radius:0;background:'+WC.paper+';color:'+WC.text+';'+INS+'}',
+  W+'.drop{border-radius:0;border-color:'+WC.dark+'}',
+  W+'.vtoc-it,'+W+'.vcn-b{border-radius:0}',
+  W+'.reader{background:'+WC.paper+';color:'+WC.text+';'+INS+';border-radius:0;text-align:justify}',
+  W+'.reader h1,'+W+'.reader h2,'+W+'.reader h3,'+W+'.reader a{color:inherit}',
+  W+'footer{background:'+WC.task+';border-top:3px solid #fff;color:#000}',
+  W+'footer a,'+W+'footer button{color:#000}',
+  W+'#readerBottomBar{background:'+WC.task+';border-top:3px solid #fff;backdrop-filter:none;-webkit-backdrop-filter:none}',
+  W+'.rbar-btn{color:#000;border-radius:0}',W+'.rbar-btn:hover,'+W+'.rbar-btn:active{background:#fff0f5;color:#000}',W+'.rbar-btn.on{color:'+WC.title+'}',
+  W+'.rbar-center{background:#fff;border:2px inset #848484;border-radius:0}',W+'.rbar-sub{color:#848484}',W+'.rbar-title{color:#000}',
+  W+'.rbar-toast{background:#000;color:#fff;border:2px solid '+WC.title+';border-radius:0}',
+  W+'.vct-btn,'+W+'.vcp-btn{border-radius:0;background:'+WC.gray+';'+BEV+';box-shadow:none;color:#000}',
+  'html[data-vctheme="win"] ::-webkit-scrollbar{width:16px;height:16px}',
+  'html[data-vctheme="win"] ::-webkit-scrollbar-track{background:#dfdfdf;border-left:2px solid #fff;border-top:2px solid #fff}',
+  'html[data-vctheme="win"] ::-webkit-scrollbar-thumb{background:'+WC.bg+';border:2px solid;border-color:#fff #848484 #848484 #fff}',
+  W+'body:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:9998;background:linear-gradient(to bottom,rgba(255,255,255,0),rgba(255,255,255,0) 50%,rgba(0,0,0,.05) 50%,rgba(0,0,0,.05));background-size:100% 4px}',
+  '.vcw-sp{position:absolute;pointer-events:none;color:#ff1493;text-shadow:0 0 5px #ffb7e2;font-size:18px;animation:vcwUp 1s forwards;z-index:9999}',
+  '.vcw-bu{position:absolute;pointer-events:none;color:#ff69b4;text-shadow:0 0 8px #ff1493;font-size:20px;animation:vcwBurst .6s forwards;z-index:10000}',
+  '@keyframes vcwUp{0%{transform:scale(.5) translateY(0);opacity:1}100%{transform:scale(1.5) translateY(-30px);opacity:0}}',
+  '@keyframes vcwBurst{0%{transform:scale(.5);opacity:1}100%{transform:scale(2) translateY(-20px);opacity:0}}'
+  ];
+  if(WIN_CURSOR)r.push(W+'*{cursor:url('+q(WIN_CURSOR_URL)+') 0 0,auto}');
+  return r.join('\n');
+}
+
 /* ===== CSS CHUNG: nút chọn giao diện ===== */
 function baseCss(){return [
  '.vct-btn{position:fixed;left:max(12px,env(safe-area-inset-left,0px));bottom:max(14px,env(safe-area-inset-bottom,0px));z-index:99980;width:42px;height:42px;border-radius:50%;border:1px solid var(--line,#d9e3dd);background:var(--surface,#fff);color:var(--ink,#1b2924);font-size:19px;line-height:1;cursor:pointer;display:grid;place-items:center;box-shadow:0 4px 16px rgba(0,0,0,.35);padding:0}',
@@ -2870,11 +2949,11 @@ function baseCss(){return [
  '.vct-menu .row button.go{background:var(--accent,#1D6B58);color:var(--accent-ink,#fff);border-color:transparent}'
 ].join('\n')}
 
-var st=document.createElement('style');st.id='vct-style';st.textContent=[deepCss(),skyCss(),redCss(),baseCss()].join('\n');document.head.appendChild(st);
+var st=document.createElement('style');st.id='vct-style';st.textContent=[deepCss(),skyCss(),redCss(),winCss(),baseCss()].join('\n');document.head.appendChild(st);
 
 /* ===== CHỌN GIAO DIỆN (Đỏ Đen cần mua bằng chìa khóa) ===== */
-var THEMES=[['deep','🌊','Biển sâu','#02060f'],['sky','☁','Mây xanh',P.main],['red','⭐','Đỏ Đen','#0A0A0C'],['light','☀','Mặc định','#1D6B58']];
-function valid(v){return v==='deep'||v==='sky'||v==='red'||v==='light'}
+var THEMES=[['deep','🌊','Biển sâu','#02060f'],['sky','☁','Mây xanh',P.main],['red','🔥','Đỏ Đen','#0A0A0C'],['win','💾','Vườn Chữ.exe','#ff1493'],['light','☀','Mặc định','#1D6B58']];
+function valid(v){return v==='deep'||v==='sky'||v==='red'||v==='win'||v==='light'}
 function who(){try{var u=JSON.parse(localStorage.getItem('vc_user'));return u&&u.username?String(u.username):''}catch(e){return null}}
 function owned(){var u=who();if(!u)return false;try{var a=JSON.parse(localStorage.getItem('vct_own_'+u));return Array.isArray(a)&&a.indexOf('red')>-1}catch(e){return false}}
 function giveOwn(){var u=who();if(!u)return false;try{var a=JSON.parse(localStorage.getItem('vct_own_'+u));if(!Array.isArray(a))a=[];if(a.indexOf('red')<0)a.push('red');localStorage.setItem('vct_own_'+u,JSON.stringify(a));return true}catch(e){return false}}
@@ -2891,7 +2970,7 @@ function drawMenu(mode){
   var t=cur();
   if(mode==='buy'){
     var b=bal(),need=PRICE_RED;
-    var h='<div class="bx"><b>⭐ Mở khóa giao diện Đỏ Đen</b><br>Giá <b>'+money(need)+' 🔑</b>, mua một lần dùng mãi trên tài khoản này.';
+    var h='<div class="bx"><b>🔥 Mở khóa giao diện Đỏ Đen</b><br>Giá <b>'+money(need)+' 🔑</b>, mua một lần dùng mãi trên tài khoản này.';
     if(!who())h+='<br>Hãy đăng nhập trước.</div><div class="row"><button type="button" data-x="back">Quay lại</button></div>';
     else if(b===null)h+='<br>Chưa gắn add-on chìa khóa nên chưa mua được.</div><div class="row"><button type="button" data-x="back">Quay lại</button></div>';
     else if(b<need)h+='<br>Bạn có '+money(b)+' 🔑, còn thiếu <b>'+money(need-b)+' 🔑</b>. Điểm danh mỗi ngày để tích thêm nhé.</div><div class="row"><button type="button" data-x="back">Quay lại</button></div>';
@@ -2903,9 +2982,26 @@ function drawMenu(mode){
     return '<button type="button" role="menuitemradio" data-t="'+x[0]+'" aria-checked="'+(x[0]===t?'true':'false')+'"><span aria-hidden="true">'+x[1]+'</span><span>'+x[2]+'</span>'+(lock?'<span class="pr">🔒 '+money(PRICE_RED)+' 🔑</span>':'<span class="ck" aria-hidden="true">✓</span>')+'</button>';
   }).join('');
 }
+var fontLoaded=false;
+function loadWinFont(){
+  if(fontLoaded)return;fontLoaded=true;
+  try{var l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=DotGothic16&family=Be+Vietnam+Pro:wght@400;700&display=swap';document.head.appendChild(l)}catch(e){}
+}
+function sparkleOn(){return WIN_SPARKLE&&document.documentElement.getAttribute('data-vctheme')==='win'}
+if(WIN_SPARKLE){
+  document.addEventListener('mousemove',function(e){
+    if(!sparkleOn()||Math.random()<.8)return;
+    var d=document.createElement('div');d.className='vcw-sp';d.textContent='✧';d.style.left=e.pageX+'px';d.style.top=e.pageY+'px';document.body.appendChild(d);setTimeout(function(){d.remove()},1000);
+  });
+  document.addEventListener('mousedown',function(e){
+    if(!sparkleOn()||(e.target.tagName||'').toLowerCase()==='input')return;
+    var I=['♡','✩','❀','⟡'],d=document.createElement('div');d.className='vcw-bu';d.textContent=I[Math.floor(Math.random()*I.length)];d.style.left=(e.pageX-10)+'px';d.style.top=(e.pageY-10)+'px';document.body.appendChild(d);setTimeout(function(){d.remove()},600);
+  });
+}
 function apply(){
   var t=cur();
   document.documentElement.setAttribute('data-vctheme',t);
+  if(t==='win')loadWinFont();
   if(menu.hidden){note='';drawMenu()}
   try{var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',THEMES.filter(function(x){return x[0]===t})[0][3])}catch(e){}
 }
